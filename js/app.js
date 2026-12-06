@@ -153,7 +153,10 @@
     var box = $("canvasBox");
     var a = L.ASPECTS[state.aspect];
     var availW = box.clientWidth;
-    var availH = Math.max(240, window.innerHeight * 0.72);
+    // プレビューの高さの上限は CSS（.canvas-box の max-height）で決める。
+    // 設定を操作している間もプレビュー全体が画面に収まるようにするため
+    var maxH = parseFloat(getComputedStyle(box).maxHeight);
+    var availH = Math.max(160, isFinite(maxH) ? maxH : window.innerHeight * 0.7);
     var cssW = availW, cssH = (availW * a.h) / a.w;
     if (cssH > availH) { cssH = availH; cssW = (availH * a.w) / a.h; }
     var dpr = window.devicePixelRatio || 1;

@@ -103,6 +103,17 @@
     </aside>
   </main>
 
+  <dialog id="saveDialog" class="save-dialog" aria-labelledby="saveTitle">
+    <h2 id="saveTitle">画像ができました</h2>
+    <img id="saveImg" alt="書き出した組写真">
+    <p id="saveInfo" class="info"></p>
+    <button type="button" id="shareBtn" class="btn primary wide">写真アプリに保存</button>
+    <p class="save-note">共有メニューが開いたら「画像を保存」を選んでください。</p>
+    <button type="button" id="downloadBtn" class="btn wide">ファイルとしてダウンロード</button>
+    <button type="button" id="closeSave" class="btn wide ghost">閉じる</button>
+    <p class="save-note">うまくいかないときは、上の画像を長押しして「写真に追加」（iPhone）や「画像をダウンロード」（Android）を選んでも保存できます。</p>
+  </dialog>
+
   <input id="fileMulti" type="file" accept="image/*" multiple hidden>
   <input id="fileOne" type="file" accept="image/*" hidden>
 

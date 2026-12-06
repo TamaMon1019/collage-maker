@@ -465,8 +465,13 @@
       var g = L.gridOf(state.grid, state.swap);
       var name = "collage_" + g.cols + "x" + g.rows + "_" + state.aspect.replace(":", "-") + "_" +
         lay.width + "x" + lay.height + (state.format === "png" ? ".png" : ".jpg");
-      download(blob, name);
-      setStatus("書き出しました: " + name);
+      if (canSaveToPhotos(blob, name)) {
+        openSaveDialog(blob, name, lay);
+        setStatus("書き出しました。保存先を選んでください");
+      } else {
+        download(blob, name);
+        setStatus("書き出しました: " + name);
+      }
     } catch (e) {
       setStatus("書き出しに失敗しました。この端末には大きすぎる可能性があります。解像度を下げて試してください。", true);
     } finally {
@@ -480,6 +485,66 @@
     }
     return L.MIN_LONG_SIDE;
   }
+
+  /*
+   * スマホでは共有メニュー（Web Share API）経由で「写真」アプリに保存できる。
+   * 普通のダウンロードだと iPhone では「ファイル」アプリに入ってしまうため。
+   * 共有メニューは「ボタンを押した直後」にしか開けないので、
+   * 書き出しが終わったら保存用の画面を出し、もう一度ボタンを押してもらう。
+   */
+  function toFile(blob, name) {
+    try { return new File([blob], name, { type: blob.type }); } catch (e) { return null; }
+  }
+
+  function canSaveToPhotos(blob, name) {
+    if (!navigator.canShare || !navigator.share) return false;
+    var mobile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (!mobile) return false; // PC は今まで通りダウンロード
+    var file = toFile(blob, name);
+    try { return !!file && navigator.canShare({ files: [file] }); } catch (e) { return false; }
+  }
+
+  var saved = null; // { blob, name, url }
+
+  function openSaveDialog(blob, name, lay) {
+    closeSaveDialog();
+    saved = { blob: blob, name: name, url: URL.createObjectURL(blob) };
+    $("saveImg").src = saved.url;
+    $("saveInfo").textContent = lay.width + " × " + lay.height + " px・" + (blob.size / 1048576).toFixed(1) + " MB";
+    var d = $("saveDialog");
+    if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  }
+
+  function closeSaveDialog() {
+    var d = $("saveDialog");
+    if (d.open) { if (d.close) d.close(); else d.removeAttribute("open"); }
+    if (saved) {
+      $("saveImg").removeAttribute("src");
+      URL.revokeObjectURL(saved.url);
+      saved = null;
+    }
+  }
+
+  $("shareBtn").addEventListener("click", async function () {
+    if (!saved) return;
+    try {
+      await navigator.share({ files: [toFile(saved.blob, saved.name)] });
+      setStatus("保存しました: " + saved.name);
+      closeSaveDialog();
+    } catch (e) {
+      if (e && e.name === "AbortError") return; // 共有メニューを閉じただけ
+      setStatus("共有メニューを開けませんでした。「ファイルとしてダウンロード」か、画像の長押しで保存してください。", true);
+    }
+  });
+  $("downloadBtn").addEventListener("click", function () {
+    if (!saved) return;
+    download(saved.blob, saved.name);
+    setStatus("書き出しました: " + saved.name);
+  });
+  $("closeSave").addEventListener("click", closeSaveDialog);
+  $("saveDialog").addEventListener("close", function () {
+    if (saved) closeSaveDialog();
+  });
 
   function download(blob, name) {
     var url = URL.createObjectURL(blob);

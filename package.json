@@ -1,0 +1,9 @@
+{
+  "name": "collage-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ブラウザだけで組写真（コラージュ）を作れる Web アプリ",
+  "scripts": {
+    "test": "node --test"
+  }
+}

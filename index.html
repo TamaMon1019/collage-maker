@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>組写真メーカー</title>
+  <meta name="description" content="ブラウザだけで組写真（コラージュ）を作れるアプリ。3×3〜1×1、アスペクト比、最大 6000px、フレーム付き。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <h1 class="logo">組写真メーカー</h1>
+      <p class="lead">写真はこの端末の中だけで処理され、どこにも送信されません</p>
+    </div>
+  </header>
+
+  <main class="wrap app">
+    <section class="stage" aria-label="プレビュー">
+      <div class="stage-toolbar">
+        <button type="button" id="addBtn" class="btn primary">＋ 写真を追加</button>
+        <button type="button" id="clearBtn" class="btn">すべて外す</button>
+        <span id="status" class="status" aria-live="polite"></span>
+      </div>
+
+      <div id="canvasBox" class="canvas-box">
+        <canvas id="preview" aria-label="組写真のプレビュー。マスをクリックして写真を選択"></canvas>
+      </div>
+
+      <div id="cellTools" class="cell-tools" hidden>
+        <span id="cellLabel" class="cell-label"></span>
+        <label class="zoom">拡大
+          <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+        </label>
+        <div class="btn-group">
+          <button type="button" class="btn small" data-act="prev" title="前のマスと入れ替え">← 入れ替え</button>
+          <button type="button" class="btn small" data-act="next" title="次のマスと入れ替え">入れ替え →</button>
+          <button type="button" class="btn small" data-act="center">中央に戻す</button>
+          <button type="button" class="btn small" data-act="replace">差し替え</button>
+          <button type="button" class="btn small danger" data-act="remove">外す</button>
+        </div>
+      </div>
+      <p class="hint">空のマスをクリック → 写真を選ぶ／写真をドラッグ → 位置調整／ホイール・ピンチ → 拡大縮小／ファイルを直接ドロップしてもOK</p>
+    </section>
+
+    <aside class="panel" aria-label="設定">
+      <fieldset>
+        <legend>レイアウト</legend>
+        <div id="grids" class="seg grid-seg"></div>
+        <label class="toggle"><input id="swap" type="checkbox"> 縦と横を入れ替える</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>アスペクト比（縦横の比率）</legend>
+        <div id="aspects" class="seg"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>解像度（長辺のピクセル数）</legend>
+        <div class="range-row">
+          <input id="longSide" type="range" min="500" max="6000" step="100" value="4000">
+          <input id="longSideNum" type="number" min="500" max="6000" step="1" value="4000" aria-label="長辺のピクセル数">
+        </div>
+        <div class="presets" id="sizePresets">
+          <button type="button" class="btn small" data-size="1080">1080</button>
+          <button type="button" class="btn small" data-size="2048">2048</button>
+          <button type="button" class="btn small" data-size="4000">4000</button>
+          <button type="button" class="btn small" data-size="6000">6000</button>
+        </div>
+        <p id="sizeInfo" class="info"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>フレーム</legend>
+        <label class="slider">外枠の太さ <output id="outerOut"></output>
+          <input id="outer" type="range" min="0" max="15" step="0.5" value="3">
+        </label>
+        <label class="slider">写真の間隔 <output id="gapOut"></output>
+          <input id="gap" type="range" min="0" max="15" step="0.5" value="2">
+        </label>
+        <label class="slider">角の丸み <output id="radiusOut"></output>
+          <input id="radius" type="range" min="0" max="50" step="1" value="0">
+        </label>
+        <div class="color-row">
+          <span>色</span>
+          <div id="swatches" class="swatches"></div>
+          <input id="color" type="color" value="#ffffff" aria-label="フレームの色を自由に選ぶ">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>書き出し</legend>
+        <div id="formats" class="seg">
+          <button type="button" data-format="jpeg" aria-pressed="true">JPEG</button>
+          <button type="button" data-format="png" aria-pressed="false">PNG</button>
+        </div>
+        <label class="slider" id="qualityRow">画質 <output id="qualityOut"></output>
+          <input id="quality" type="range" min="70" max="100" step="1" value="92">
+        </label>
+        <button type="button" id="exportBtn" class="btn primary wide">画像を書き出す</button>
+      </fieldset>
+    </aside>
+  </main>
+
+  <input id="fileMulti" type="file" accept="image/*" multiple hidden>
+  <input id="fileOne" type="file" accept="image/*" hidden>
+
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

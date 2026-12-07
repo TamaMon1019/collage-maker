@@ -7,12 +7,25 @@
  *   フレーム   … 外枠（キャンバスの縁）と、写真どうしの間隔
  */
 (function (root) {
-  var GRIDS = {
-    "3x3": { cols: 3, rows: 3 },
-    "2x3": { cols: 2, rows: 3 },
-    "2x2": { cols: 2, rows: 2 },
-    "1x2": { cols: 1, rows: 2 },
-    "1x1": { cols: 1, rows: 1 }
+  /*
+   * レイアウト（写真の並べ方）
+   *   cols, rows … マス目の列数・行数
+   *   cells      … 各写真が占める範囲 [列, 行, 横に何マス, 縦に何マス]。
+   *                省略すると 1 マスずつ均等に並べる（左上から右へ、上から下へ）
+   * 一覧の並び順がそのまま画面のボタンの並び順になる。
+   */
+  var LAYOUTS = {
+    "3x3": { name: "3×3", cols: 3, rows: 3 },
+    "2x3": { name: "2×3（縦長）", cols: 2, rows: 3 },
+    "3x2": { name: "3×2（横長）", cols: 3, rows: 2 },
+    "2x2": { name: "2×2", cols: 2, rows: 2 },
+    "3big-left": { name: "左に大きく 1 枚＋右に 2 枚", cols: 2, rows: 2, cells: [[0, 0, 1, 2], [1, 0, 1, 1], [1, 1, 1, 1]] },
+    "3big-top": { name: "上に大きく 1 枚＋下に 2 枚", cols: 2, rows: 2, cells: [[0, 0, 2, 1], [0, 1, 1, 1], [1, 1, 1, 1]] },
+    "3x1": { name: "横に 3 枚", cols: 3, rows: 1 },
+    "1x3": { name: "縦に 3 枚", cols: 1, rows: 3 },
+    "2x1": { name: "横に 2 枚", cols: 2, rows: 1 },
+    "1x2": { name: "縦に 2 枚", cols: 1, rows: 2 },
+    "1x1": { name: "1 枚", cols: 1, rows: 1 }
   };
 
   var ASPECTS = {
@@ -29,11 +42,21 @@
     return Math.min(max, Math.max(min, v));
   }
 
-  // 列数・行数。swap=true なら縦横を入れ替える（2×3 → 3×2 など）
-  function gridOf(key, swap) {
-    var g = GRIDS[key];
-    if (!g) throw new Error("未知のレイアウト: " + key);
-    return swap ? { cols: g.rows, rows: g.cols } : { cols: g.cols, rows: g.rows };
+  // レイアウトの各写真の範囲 [列, 行, 横マス数, 縦マス数] の一覧を返す
+  function cellsOf(key) {
+    var lay = LAYOUTS[key];
+    if (!lay) throw new Error("未知のレイアウト: " + key);
+    if (lay.cells) return lay.cells;
+    var cells = [];
+    for (var r = 0; r < lay.rows; r++) {
+      for (var c = 0; c < lay.cols; c++) cells.push([c, r, 1, 1]);
+    }
+    return cells;
+  }
+
+  // 写真の枚数
+  function photoCount(key) {
+    return cellsOf(key).length;
   }
 
   // 長辺の長さとアスペクト比からキャンバスの幅・高さを求める
@@ -52,7 +75,8 @@
    */
   function computeLayout(opts) {
     var size = canvasSize(opts.aspect, opts.longSide);
-    var grid = gridOf(opts.grid, opts.swap);
+    var grid = LAYOUTS[opts.layout];
+    var spans = cellsOf(opts.layout);
     var frame = opts.frame || {};
     var shortSide = Math.min(size.width, size.height);
     var outer = Math.round((shortSide * clamp(frame.outer || 0, 0, 20)) / 100);
@@ -66,16 +90,17 @@
     var cw = innerW / grid.cols;
     var ch = innerH / grid.rows;
 
-    var cells = [];
-    for (var r = 0; r < grid.rows; r++) {
-      var y0 = Math.round(outer + r * (ch + gap));
-      var y1 = Math.round(outer + r * (ch + gap) + ch);
-      for (var c = 0; c < grid.cols; c++) {
-        var x0 = Math.round(outer + c * (cw + gap));
-        var x1 = Math.round(outer + c * (cw + gap) + cw);
-        cells.push({ index: cells.length, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-      }
-    }
+    // 列 i の左端・右端（行も同じ）。同じ式で丸めるので、隣り合うマスの境界がずれない
+    function left(i) { return Math.round(outer + i * (cw + gap)); }
+    function right(i) { return Math.round(outer + i * (cw + gap) + cw); }
+    function top(i) { return Math.round(outer + i * (ch + gap)); }
+    function bottom(i) { return Math.round(outer + i * (ch + gap) + ch); }
+
+    var cells = spans.map(function (sp, index) {
+      var x0 = left(sp[0]), x1 = right(sp[0] + sp[2] - 1);
+      var y0 = top(sp[1]), y1 = bottom(sp[1] + sp[3] - 1);
+      return { index: index, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    });
 
     var radius = Math.round((Math.min(cw, ch) * clamp(frame.radius || 0, 0, 50)) / 100);
     return {
@@ -147,11 +172,12 @@
   }
 
   var api = {
-    GRIDS: GRIDS,
+    LAYOUTS: LAYOUTS,
     ASPECTS: ASPECTS,
     MAX_LONG_SIDE: MAX_LONG_SIDE,
     MIN_LONG_SIDE: MIN_LONG_SIDE,
-    gridOf: gridOf,
+    cellsOf: cellsOf,
+    photoCount: photoCount,
     canvasSize: canvasSize,
     computeLayout: computeLayout,
     sourceRect: sourceRect,

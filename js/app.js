@@ -19,8 +19,7 @@
   ];
 
   var state = {
-    grid: "3x3",
-    swap: false,
+    layout: "3x3",
     aspect: "4:5",
     longSide: 4000,
     frame: { outer: 3, gap: 2, radius: 0, color: "#ffffff" },
@@ -39,31 +38,33 @@
 
   /* ---------- 設定 UI ---------- */
 
-  function gridIcon(cols, rows) {
-    var s = 22, g = 2, cw = (s - g * (cols - 1)) / cols, ch = (s - g * (rows - 1)) / rows, r = "";
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < cols; x++) {
-        r += '<rect x="' + (x * (cw + g)).toFixed(1) + '" y="' + (y * (ch + g)).toFixed(1) +
-          '" width="' + cw.toFixed(1) + '" height="' + ch.toFixed(1) + '" rx="1"/>';
-      }
-    }
+  // レイアウトの形を表す小さなアイコン（SVG）
+  function layoutIcon(key) {
+    var lay = L.LAYOUTS[key];
+    var size = 22, g = 2;
+    var cw = (size - g * (lay.cols - 1)) / lay.cols, ch = (size - g * (lay.rows - 1)) / lay.rows;
+    var r = L.cellsOf(key).map(function (sp) {
+      var w = sp[2] * cw + (sp[2] - 1) * g, h = sp[3] * ch + (sp[3] - 1) * g;
+      return '<rect x="' + (sp[0] * (cw + g)).toFixed(1) + '" y="' + (sp[1] * (ch + g)).toFixed(1) +
+        '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1"/>';
+    }).join("");
     return '<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">' + r + "</svg>";
   }
 
-  function renderGridButtons() {
+  function renderLayoutButtons() {
     var box = $("grids");
     box.innerHTML = "";
-    Object.keys(L.GRIDS).forEach(function (key) {
-      var g = L.gridOf(key, state.swap);
+    Object.keys(L.LAYOUTS).forEach(function (key) {
       var b = document.createElement("button");
       b.type = "button";
-      b.dataset.grid = key;
-      b.setAttribute("aria-pressed", String(key === state.grid));
-      b.innerHTML = gridIcon(g.cols, g.rows) + "<span>" + g.cols + "×" + g.rows + "</span>";
+      b.dataset.layout = key;
+      b.title = L.LAYOUTS[key].name;
+      b.setAttribute("aria-label", L.LAYOUTS[key].name);
+      b.setAttribute("aria-pressed", String(key === state.layout));
+      b.innerHTML = layoutIcon(key) + "<span>" + L.photoCount(key) + "枚</span>";
       box.appendChild(b);
     });
-    var g0 = L.GRIDS[state.grid];
-    $("swap").disabled = g0.cols === g0.rows;
+    $("layoutName").textContent = L.LAYOUTS[state.layout].name;
   }
 
   function renderAspectButtons() {
@@ -144,7 +145,7 @@
 
   function layoutFor(longSide) {
     return L.computeLayout({
-      grid: state.grid, swap: state.swap, aspect: state.aspect,
+      layout: state.layout, aspect: state.aspect,
       longSide: longSide, frame: state.frame
     });
   }
@@ -462,8 +463,7 @@
       var blob = await new Promise(function (res) { out.toBlob(res, type, state.quality / 100); });
       out.width = out.height = 0; // メモリを早めに解放
       if (!blob) throw new Error("toBlob");
-      var g = L.gridOf(state.grid, state.swap);
-      var name = "collage_" + g.cols + "x" + g.rows + "_" + state.aspect.replace(":", "-") + "_" +
+      var name = "collage_" + state.layout + "_" + state.aspect.replace(":", "-") + "_" +
         lay.width + "x" + lay.height + (state.format === "png" ? ".png" : ".jpg");
       if (canSaveToPhotos(blob, name)) {
         openSaveDialog(blob, name, lay);
@@ -560,18 +560,11 @@
   /* ---------- イベント ---------- */
 
   $("grids").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-grid]");
+    var b = e.target.closest("button[data-layout]");
     if (!b) return;
-    state.grid = b.dataset.grid;
-    var g = L.GRIDS[state.grid];
-    if (g.cols === g.rows) state.swap = false;
-    $("swap").checked = state.swap;
-    renderGridButtons();
-    requestRender();
-  });
-  $("swap").addEventListener("change", function (e) {
-    state.swap = e.target.checked;
-    renderGridButtons();
+    state.layout = b.dataset.layout;
+    if (state.selected >= L.photoCount(state.layout)) state.selected = -1;
+    renderLayoutButtons();
     requestRender();
   });
   $("aspects").addEventListener("click", function (e) {
@@ -669,7 +662,7 @@
   new ResizeObserver(requestRender).observe($("canvasBox"));
   window.addEventListener("resize", requestRender);
 
-  renderGridButtons();
+  renderLayoutButtons();
   renderAspectButtons();
   renderSwatches();
   updateInfo();

@@ -148,10 +148,11 @@ legend + * { clear: both; }
 .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .seg svg { fill: currentColor; opacity: .75; }
 .ratio { display: block; border: 2px solid currentColor; border-radius: 2px; opacity: .75; margin: 2px 0; }
+/* レイアウトのボタンは数が多いので、等幅のマス目に並べる */
+.grid-seg { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); }
+.grid-seg button { min-width: 0; }
 #formats button { flex-direction: row; justify-content: center; padding: 6px; }
 
-.toggle { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin-top: 10px; cursor: pointer; }
-.toggle:has(input:disabled) { opacity: .45; cursor: default; }
 
 .range-row { display: flex; gap: 10px; align-items: center; }
 .range-row input[type="range"] { flex: 1; }
